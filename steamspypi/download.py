@@ -1,30 +1,41 @@
+from __future__ import annotations
+
+import logging
+from typing import Any
+
 import requests
 
 from steamspypi.compatibility import check_request, fix_request
 
+logger = logging.getLogger(__name__)
 
-def get_api_url():
+DEFAULT_TIMEOUT_SECONDS = 30
+
+
+def get_api_url() -> str:
     return "https://steamspy.com"
 
 
-def get_api_endpoint():
+def get_api_endpoint() -> str:
     return "/api.php"
 
 
-def get_default_data_request():
+def get_default_data_request() -> dict[str, str]:
     # Download Steam's whole catalog of applications
     data_request = {}
     data_request["request"] = "all"
     data_request["page"] = "0"
 
-    print(
-        "Limited to 1000 games for this request (page={})".format(data_request["page"]),
-    )
+    logger.info("Limited to 1000 games for this request (page=%s)", data_request["page"])
 
     return data_request
 
 
-def download(data_request, url=None):
+def download(
+    data_request: dict[str, Any],
+    url: str | None = None,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+) -> dict[str, Any]:
     if url is None:
         url = get_api_url() + get_api_endpoint()
 
@@ -32,13 +43,17 @@ def download(data_request, url=None):
 
     data_request = fix_request(data_request)
 
-    if is_request_correct:
-        response = requests.get(url=url, params=data_request)
-    else:
-        response = None
-        print("Incorrect request: download is cancelled.")
+    if not is_request_correct:
+        logger.error("Incorrect request: download is cancelled.")
+        return {}
 
-    return response.json() if response is not None and response.ok else {}
+    response = requests.get(url=url, params=data_request, timeout=timeout)
+
+    if not response.ok:
+        logger.warning("Request to %s failed with HTTP status %s.", url, response.status_code)
+        return {}
+
+    return response.json()
 
 
 if __name__ == "__main__":

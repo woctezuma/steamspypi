@@ -15,6 +15,8 @@ The code is packaged for [PyPI][steamspy-pypi], so that the installation consist
 pip install steamspypi
 ```
 
+It requires Python 3.15 or newer.
+
 ## Usage
 
 ### Returns details for 1000 games. Data is sorted by decreasing number of owners.
@@ -29,8 +31,8 @@ You will be able to issue 1 `all` request per minute.
 import steamspypi
 
 data_request = dict()
-data_request['request'] = 'all'
-data_request['page'] = '0'
+data_request["request"] = "all"
+data_request["page"] = "0"
 
 data = steamspypi.download(data_request)
 ```
@@ -39,7 +41,7 @@ data = steamspypi.download(data_request)
 
 In this case, `page` is forcibly set to `0`, without any access to this parameter for the end-user.
 
-Local cache is in `data/%Y%m%d_steamspy.json`, without mentioning `page` in the file name for backward compatibility.
+Local cache is in the per-user cache folder (e.g. `~/.cache/steamspypi/%Y%m%d_steamspy.json` on Linux, `%LOCALAPPDATA%\steamspypi\%Y%m%d_steamspy.json` on Windows), without mentioning `page` in the file name for backward compatibility.
 
 ```python
 import steamspypi
@@ -65,8 +67,8 @@ data = steamspypi.download_all_pages(num_pages=44)
 import steamspypi
 
 data_request = dict()
-data_request['request'] = 'appdetails'
-data_request['appid'] = '730'
+data_request["request"] = "appdetails"
+data_request["appid"] = "730"
 
 data = steamspypi.download(data_request)
 ```
@@ -77,8 +79,8 @@ data = steamspypi.download(data_request)
 import steamspypi
 
 data_request = dict()
-data_request['request'] = 'genre'
-data_request['genre'] = 'Early Access'
+data_request["request"] = "genre"
+data_request["genre"] = "Early Access"
 
 data = steamspypi.download(data_request)
 ```
@@ -89,8 +91,8 @@ data = steamspypi.download(data_request)
 import steamspypi
 
 data_request = dict()
-data_request['request'] = 'tag'
-data_request['tag'] = 'Early Access'
+data_request["request"] = "tag"
+data_request["tag"] = "Early Access"
 
 data = steamspypi.download(data_request)
 ```
@@ -101,7 +103,7 @@ data = steamspypi.download(data_request)
 import steamspypi
 
 data_request = dict()
-data_request['request'] = 'top100in2weeks'
+data_request["request"] = "top100in2weeks"
 
 data = steamspypi.download(data_request)
 ```
@@ -112,7 +114,7 @@ data = steamspypi.download(data_request)
 import steamspypi
 
 data_request = dict()
-data_request['request'] = 'top100forever'
+data_request["request"] = "top100forever"
 
 data = steamspypi.download(data_request)
 ```
@@ -123,9 +125,25 @@ data = steamspypi.download(data_request)
 import steamspypi
 
 data_request = dict()
-data_request['request'] = 'top100owned'
+data_request["request"] = "top100owned"
 
 data = steamspypi.download(data_request)
+```
+
+## Development
+
+Install the package in editable mode, together with the test and lint tools:
+
+```bash
+pip install -e ".[dev]"
+```
+
+Then run the linter and the test suite:
+
+```bash
+ruff check .
+ruff format --check .
+pytest
 ```
 
 ## References
