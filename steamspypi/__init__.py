@@ -14,3 +14,25 @@ from .utils import (
     get_data_folder,
     get_file_name_suffix,
 )
+
+__version__ = "1.1.1"
+
+__all__ = [
+    "check_request",
+    "download",
+    "download_all_pages",
+    "fix_request",
+    "get_api_endpoint",
+    "get_api_parameters",
+    "get_api_request_requirements",
+    "get_api_url",
+    "get_cached_database_filename",
+    "get_current_day_as_str",
+    "get_data_folder",
+    "get_default_data_request",
+    "get_file_name_suffix",
+    "load",
+    "load_app_ids",
+    "prepare_data_before_saving_to_file",
+    "print_data",
+]

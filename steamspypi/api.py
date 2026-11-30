@@ -1,4 +1,7 @@
-def get_api_parameters():
+from __future__ import annotations
+
+
+def get_api_parameters() -> list[str]:
     return [
         "request",
         "appid",
@@ -8,7 +11,7 @@ def get_api_parameters():
     ]
 
 
-def get_api_request_requirements():
+def get_api_request_requirements() -> dict[str, list[str]]:
     # For each acceptable request value, specify the required API parameters to be filled in.
     return {
         "appdetails": ["appid"],
