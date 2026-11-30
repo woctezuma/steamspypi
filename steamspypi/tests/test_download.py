@@ -1,13 +1,18 @@
-import json
 import unittest
+from unittest import mock
 
 import steamspypi
 
 
-class TestDownloadMethods(unittest.TestCase):
-    def get_api_error_message(self):
-        return "SteamSpy API is down."
+def make_response(payload, ok=True, status_code=200):
+    response = mock.Mock()
+    response.ok = ok
+    response.status_code = status_code
+    response.json.return_value = payload
+    return response
 
+
+class TestDownloadMethods(unittest.TestCase):
     def test_get_api_url(self):
         api_url = steamspypi.get_api_url()
         assert api_url == "https://steamspy.com"
@@ -21,107 +26,99 @@ class TestDownloadMethods(unittest.TestCase):
         self.assertDictEqual(data_request, {"request": "all", "page": "0"})
 
     def test_download_all(self):
-        data_request = {}
-        data_request["request"] = "all"
-        data_request["page"] = "0"
+        payload = {"730": {"name": "Counter-Strike: Global Offensive"}}
 
-        try:
+        with mock.patch("steamspypi.download.requests.get", return_value=make_response(payload)) as mock_get:
+            data_request = {}
+            data_request["request"] = "all"
+            data_request["page"] = "0"
+
             data = steamspypi.download(data_request)
-        except json.decoder.JSONDecodeError:
-            data = {"name": self.get_api_error_message()}
 
-        print(f"[Steam catalog] #games = {len(data)}")
+        assert data == payload
+
+        _, kwargs = mock_get.call_args
+        assert kwargs["params"] == data_request
+        assert kwargs["timeout"] > 0
+
+    def test_download_appdetails(self):
+        payload = {"appid": "730", "name": "Counter-Strike: Global Offensive"}
+
+        with mock.patch("steamspypi.download.requests.get", return_value=make_response(payload)) as mock_get:
+            data_request = {}
+            data_request["request"] = "appdetails"
+            data_request["appid"] = 730
+
+            data = steamspypi.download(data_request)
+
+        assert data["name"] == "Counter-Strike: Global Offensive"
+
+        _, kwargs = mock_get.call_args
+        assert kwargs["params"]["appid"] == "730"
+
+    def test_download_genre(self):
+        payload = {"730": {"name": "Counter-Strike: Global Offensive"}}
+
+        with mock.patch("steamspypi.download.requests.get", return_value=make_response(payload)) as mock_get:
+            data_request = {}
+            data_request["request"] = "genre"
+            data_request["genre"] = "Early+Access"
+
+            data = steamspypi.download(data_request)
 
         assert len(data) > 0
 
-    def test_download_appdetails(self, appid=730):
-        data_request = {}
-        data_request["request"] = "appdetails"
-        data_request["appid"] = str(appid)
+        _, kwargs = mock_get.call_args
+        assert kwargs["params"]["genre"] == "Early Access"
 
-        try:
+    def test_download_tag(self):
+        payload = {"730": {"name": "Counter-Strike: Global Offensive"}}
+
+        with mock.patch("steamspypi.download.requests.get", return_value=make_response(payload)) as mock_get:
+            data_request = {}
+            data_request["request"] = "tag"
+            data_request["tag"] = "Early+Access"
+
             data = steamspypi.download(data_request)
-        except json.decoder.JSONDecodeError:
-            data = {"name": self.get_api_error_message()}
-
-        print("[appID = {}] game name = {}".format(appid, data["name"]))
-
-        expected_game_name = "Counter-Strike: Global Offensive"
-
-        assert data["name"] in (expected_game_name, self.get_api_error_message())
-
-    def test_download_genre(self, genre="Early Access"):
-        data_request = {}
-        data_request["request"] = "genre"
-        data_request["genre"] = genre
-
-        try:
-            data = steamspypi.download(data_request)
-        except json.decoder.JSONDecodeError:
-            data = {"name": self.get_api_error_message()}
-
-        print(f"[genre = {genre}] #games = {len(data)}")
 
         assert len(data) > 0
 
-    def test_download_tag(self, tag="Early Access"):
-        data_request = {}
-        data_request["request"] = "tag"
-        data_request["tag"] = tag
+        _, kwargs = mock_get.call_args
+        assert kwargs["params"]["tag"] == "Early Access"
 
-        try:
-            data = steamspypi.download(data_request)
-        except json.decoder.JSONDecodeError:
-            data = {"name": self.get_api_error_message()}
+    def test_download_top100(self):
+        payload = {"730": {"name": "Counter-Strike: Global Offensive"}}
 
-        print(f"[tag = {tag}] #games = {len(data)}")
+        for request in ("top100in2weeks", "top100forever", "top100owned"):
+            with mock.patch("steamspypi.download.requests.get", return_value=make_response(payload)):
+                data_request = {}
+                data_request["request"] = request
 
-        assert len(data) > 0
+                data = steamspypi.download(data_request)
 
-    def test_download_top100in2weeks(self):
-        data_request = {}
-        data_request["request"] = "top100in2weeks"
-
-        try:
-            data = steamspypi.download(data_request)
-        except json.decoder.JSONDecodeError:
-            data = {"name": self.get_api_error_message()}
-
-        print("[request = {}] #games = {}".format(data_request["request"], len(data)))
-
-        assert len(data) > 0
-
-    def test_download_top100forever(self):
-        data_request = {}
-        data_request["request"] = "top100forever"
-
-        try:
-            data = steamspypi.download(data_request)
-        except json.decoder.JSONDecodeError:
-            data = {"name": self.get_api_error_message()}
-
-        print("[request = {}] #games = {}".format(data_request["request"], len(data)))
-
-        assert len(data) > 0
-
-    def test_download_top100owned(self):
-        data_request = {}
-        data_request["request"] = "top100owned"
-
-        try:
-            data = steamspypi.download(data_request)
-        except json.decoder.JSONDecodeError:
-            data = {"name": self.get_api_error_message()}
-
-        print("[request = {}] #games = {}".format(data_request["request"], len(data)))
-
-        assert len(data) > 0
+            assert len(data) > 0
 
     def test_cancel_download(self):
         data_request = {}
         data_request["request"] = "Hello, world!"
 
-        assert len(steamspypi.download(data_request)) == 0
+        with mock.patch("steamspypi.download.requests.get") as mock_get:
+            assert len(steamspypi.download(data_request)) == 0
+
+        mock_get.assert_not_called()
+
+    def test_download_failed_response(self):
+        with mock.patch(
+            "steamspypi.download.requests.get",
+            return_value=make_response({}, ok=False, status_code=500),
+        ):
+            data_request = {}
+            data_request["request"] = "all"
+            data_request["page"] = "0"
+
+            data = steamspypi.download(data_request)
+
+        assert data == {}
 
 
 if __name__ == "__main__":

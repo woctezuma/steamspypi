@@ -1,25 +1,30 @@
-# Reference: https://gist.github.com/woctezuma/a8a9cbde6b03868b8631d2f436bbcfab
+from __future__ import annotations
 
+# Reference: https://gist.github.com/woctezuma/a8a9cbde6b03868b8631d2f436bbcfab
 import json
+import logging
 import time
 from pathlib import Path
+from typing import Any
 
 from steamspypi.download import download
 
+logger = logging.getLogger(__name__)
 
-def get_cooldown():
+
+def get_cooldown() -> int:
     return 70  # 1 minute plus a cushion
 
 
-def get_some_sleep():
+def get_some_sleep() -> None:
     cooldown = get_cooldown()
-    print(f"Sleeping for {cooldown} seconds on {time.asctime()}")
+    logger.info("Sleeping for %d seconds on %s", cooldown, time.asctime())
 
     time.sleep(cooldown)
 
 
-def download_a_single_page(page_no=0):
-    print(f"Downloading page={page_no} on {time.asctime()}")
+def download_a_single_page(page_no: int = 0) -> dict[str, Any]:
+    logger.info("Downloading page=%d on %s", page_no, time.asctime())
 
     data_request = {}
     data_request["request"] = "all"
@@ -28,7 +33,7 @@ def download_a_single_page(page_no=0):
     return download(data_request)
 
 
-def get_file_name(page_no):
+def get_file_name(page_no: int) -> str:
     # Get current day as yyyymmdd format
     date_format = "%Y%m%d"
     current_date = time.strftime(date_format)
@@ -36,7 +41,7 @@ def get_file_name(page_no):
     return f"{current_date}_steamspy_page_{page_no}.json"
 
 
-def download_all_pages(num_pages):
+def download_all_pages(num_pages: int) -> dict[str, Any]:
     actual_num_pages = num_pages
 
     # Download
@@ -50,8 +55,10 @@ def download_all_pages(num_pages):
             if len(page_data) == 0:
                 # The for-loop starts at page_no==0, so the number of pages is page_no after an empty response.
                 actual_num_pages = page_no
-                print(
-                    f"Setting the number of pages from {num_pages} (input) to {actual_num_pages} (actual).",
+                logger.info(
+                    "Setting the number of pages from %d (input) to %d (actual).",
+                    num_pages,
+                    actual_num_pages,
                 )
                 break
 
