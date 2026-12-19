@@ -15,9 +15,11 @@ The code is packaged for [PyPI][steamspy-pypi], so that the installation consist
 pip install steamspypi
 ```
 
-It requires Python 3.15 or newer.
+It requires Python 3.11 or newer.
 
 ## Usage
+
+Invalid request definitions raise `ValueError`. Network, HTTP, and response-decoding failures raise `steamspypi.DownloadError`. `load()` refreshes missing or invalid caches and does not cache failed or empty downloads.
 
 ### Returns details for 1000 games. Data is sorted by decreasing number of owners.
 
