@@ -1,6 +1,6 @@
 from .api import get_api_parameters, get_api_request_requirements
 from .compatibility import check_request, fix_request
-from .download import download, get_api_endpoint, get_api_url, get_default_data_request
+from .download import DownloadError, download, get_api_endpoint, get_api_url, get_default_data_request
 from .download_all import download_all_pages
 from .load import (
     load,
@@ -18,6 +18,7 @@ from .utils import (
 __version__ = "1.1.1"
 
 __all__ = [
+    "DownloadError",
     "check_request",
     "download",
     "download_all_pages",

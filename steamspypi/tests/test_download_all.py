@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from steamspypi.download import DownloadError
 from steamspypi.download_all import (
     download_a_single_page,
     download_all_pages,
@@ -64,6 +65,21 @@ class TestDownloadAllMethods(unittest.TestCase):
                 data = download_all_pages(num_pages=3)
 
             assert data == {"10": {"name": "Counter-Strike"}}
+
+    def test_download_all_pages_propagates_download_errors(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            file_name = Path(tmp_dir) / "page_0.json"
+
+            with (
+                mock.patch("steamspypi.download_all.download", side_effect=DownloadError("HTTP 500")),
+                mock.patch("steamspypi.download_all.get_file_name", return_value=str(file_name)),
+                mock.patch("steamspypi.download_all.get_some_sleep") as mock_sleep,
+                self.assertRaisesRegex(DownloadError, "HTTP 500"),
+            ):
+                download_all_pages(num_pages=3)
+
+            assert not file_name.exists()
+            mock_sleep.assert_not_called()
 
 
 if __name__ == "__main__":

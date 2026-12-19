@@ -12,6 +12,10 @@ logger = logging.getLogger(__name__)
 DEFAULT_TIMEOUT_SECONDS = 30
 
 
+class DownloadError(RuntimeError):
+    pass
+
+
 def get_api_url() -> str:
     return "https://steamspy.com"
 
@@ -44,16 +48,29 @@ def download(
     data_request = fix_request(data_request)
 
     if not is_request_correct:
-        logger.error("Incorrect request: download is cancelled.")
-        return {}
+        message = "Incorrect request: download is cancelled."
+        logger.error(message)
+        raise ValueError(message)
 
-    response = requests.get(url=url, params=data_request, timeout=timeout)
+    try:
+        response = requests.get(url=url, params=data_request, timeout=timeout)
+    except requests.RequestException as exc:
+        raise DownloadError(f"Request to {url} failed: {exc}") from exc
 
     if not response.ok:
-        logger.warning("Request to %s failed with HTTP status %s.", url, response.status_code)
-        return {}
+        message = f"Request to {url} failed with HTTP status {response.status_code}."
+        logger.warning(message)
+        raise DownloadError(message)
 
-    return response.json()
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise DownloadError(f"Response from {url} was not valid JSON.") from exc
+
+    if not isinstance(data, dict):
+        raise DownloadError(f"Response from {url} was not a JSON object.")
+
+    return data
 
 
 if __name__ == "__main__":

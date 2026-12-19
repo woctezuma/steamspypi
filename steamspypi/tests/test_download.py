@@ -1,6 +1,8 @@
 import unittest
 from unittest import mock
 
+import requests
+
 import steamspypi
 
 
@@ -102,8 +104,11 @@ class TestDownloadMethods(unittest.TestCase):
         data_request = {}
         data_request["request"] = "Hello, world!"
 
-        with mock.patch("steamspypi.download.requests.get") as mock_get:
-            assert len(steamspypi.download(data_request)) == 0
+        with (
+            mock.patch("steamspypi.download.requests.get") as mock_get,
+            self.assertRaises(ValueError),
+        ):
+            steamspypi.download(data_request)
 
         mock_get.assert_not_called()
 
@@ -116,9 +121,38 @@ class TestDownloadMethods(unittest.TestCase):
             data_request["request"] = "all"
             data_request["page"] = "0"
 
-            data = steamspypi.download(data_request)
+            with self.assertRaisesRegex(steamspypi.DownloadError, "500"):
+                steamspypi.download(data_request)
 
-        assert data == {}
+    def test_download_transport_error(self):
+        with (
+            mock.patch(
+                "steamspypi.download.requests.get",
+                side_effect=requests.ConnectionError("Connection failed"),
+            ),
+            self.assertRaisesRegex(steamspypi.DownloadError, "Connection failed"),
+        ):
+            steamspypi.download({"request": "all", "page": "0"})
+
+    def test_download_invalid_json(self):
+        response = make_response({})
+        response.json.side_effect = ValueError("Invalid JSON")
+
+        with (
+            mock.patch("steamspypi.download.requests.get", return_value=response),
+            self.assertRaisesRegex(steamspypi.DownloadError, "not valid JSON"),
+        ):
+            steamspypi.download({"request": "all", "page": "0"})
+
+    def test_download_non_object_json(self):
+        with (
+            mock.patch(
+                "steamspypi.download.requests.get",
+                return_value=make_response([]),
+            ),
+            self.assertRaisesRegex(steamspypi.DownloadError, "not a JSON object"),
+        ):
+            steamspypi.download({"request": "all", "page": "0"})
 
 
 if __name__ == "__main__":
